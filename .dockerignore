@@ -1,0 +1,45 @@
+# Docker 忽略文件
+# 排除不进入镜像的目录和文件（减小镜像体积、加快构建）
+
+# 依赖与构建产物
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+*.whl
+
+# 测试、文档、IDE
+.pytest_cache/
+.coverage
+htmlcov/
+.benchmarks/
+*.log
+
+# 运行时生成
+logs/
+data/*.csv
+data/*.json
+!data/his_orders_sample.csv
+!data/insurance_rules_sample.json
+
+# 敏感与临时
+.env
+.env.*
+.env.local
+*.tmp
+*.temp
+
+# 版本控制
+.git/
+.gitignore
+.dockerignore
+README.md
+README_EN.md
+LICENSE
+
+# 特殊文件
+buymeacoffee.png
+risk_signals.csv
+test_*.log

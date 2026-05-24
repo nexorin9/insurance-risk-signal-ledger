@@ -1,0 +1,44 @@
+# docker-compose.yml for insurance-risk-signal-ledger
+# 用法：docker-compose up（前台运行）或 docker-compose up -d（后台运行）
+# 访问 API：http://localhost:8000/docs
+
+version: "3.8"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: insurance-risk-signal-ledger
+    # 使用示例数据卷挂载（可替换为真实数据路径）
+    volumes:
+      - ./data:/app/data:ro
+    # 默认启动 CLI（演示）
+    command: ["--orders", "data/his_orders_sample.csv", "--rules", "data/insurance_rules_sample.json", "--verbose"]
+    # 若启用 API 服务，可改为：
+    # command: ["python", "-m", "uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    stdin_open: true  # docker run -i
+    tty: true         # docker run -t
+    # 网络配置（仅本地访问）
+    networks:
+      - local-only
+
+  # 可选：API 服务（取消注释即可独立启动 FastAPI）
+  # api:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: insurance-risk-signal-ledger-api
+  #   volumes:
+  #     - ./data:/app/data:ro
+  #   ports:
+  #     - "8000:8000"
+  #   command: ["python", "-m", "uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000"]
+  #   stdin_open: true
+  #   tty: true
+  #   networks:
+  #     - local-only
+
+networks:
+  local-only:
+    driver: bridge

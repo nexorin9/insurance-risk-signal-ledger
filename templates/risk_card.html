@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医保风险信号卡片</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            padding: 16px;
+            min-height: 100vh;
+        }
+        .card-container {
+            max-width: 480px;
+            margin: 0 auto;
+        }
+        .header {
+            background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+            color: white;
+            padding: 16px 20px;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .header-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+        }
+        .card-body {
+            background: white;
+            padding: 16px 20px;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .signal-item {
+            border-left: 4px solid;
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            background: #fafafa;
+            border-radius: 0 8px 8px 0;
+        }
+        .signal-item.critical {
+            border-left-color: #f5222d;
+            background: #fff1f0;
+        }
+        .signal-item.high {
+            border-left-color: #fa8c16;
+            background: #fff7e6;
+        }
+        .signal-item.medium {
+            border-left-color: #1890ff;
+            background: #e6f7ff;
+        }
+        .signal-item.low {
+            border-left-color: #52c41a;
+            background: #f6ffed;
+        }
+        .signal-item:last-child {
+            margin-bottom: 0;
+        }
+        .signal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+        .signal-type {
+            font-size: 15px;
+            font-weight: 600;
+            color: #262626;
+        }
+        .risk-level {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+        .risk-level.critical { background: #f5222d; color: white; }
+        .risk-level.high { background: #fa8c16; color: white; }
+        .risk-level.medium { background: #1890ff; color: white; }
+        .risk-level.low { background: #52c41a; color: white; }
+        .signal-order {
+            font-size: 13px;
+            color: #8c8c8c;
+            margin-bottom: 6px;
+        }
+        .signal-suggestion {
+            font-size: 14px;
+            color: #595959;
+            line-height: 1.5;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 6px;
+            border: 1px solid #f0f0f0;
+        }
+        .signal-time {
+            font-size: 12px;
+            color: #8c8c8c;
+            margin-top: 8px;
+            text-align: right;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #8c8c8c;
+        }
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+        .summary-bar {
+            display: flex;
+            justify-content: space-around;
+            padding: 12px;
+            background: #fafafa;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        .summary-item {
+            text-align: center;
+        }
+        .summary-count {
+            font-size: 24px;
+            font-weight: 600;
+            color: #1890ff;
+        }
+        .summary-count.critical { color: #f5222d; }
+        .summary-count.high { color: #fa8c16; }
+        .summary-label {
+            font-size: 12px;
+            color: #8c8c8c;
+            margin-top: 4px;
+        }
+        .btn-verify {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background: #1890ff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 16px;
+        }
+        .btn-verify:hover {
+            background: #096dd9;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #8c8c8c;
+        }
+        @media (max-width: 480px) {
+            body { padding: 8px; }
+            .card-body { padding: 12px; }
+            .summary-bar { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app" class="card-container">
+        <div class="loading">加载中...</div>
+    </div>
+
+    <script>
+    (function() {
+        // 默认示例数据
+        const DEFAULT_DATA = {
+            signals: [],
+            generated_at: '',
+            summary: { total: 0, critical: 0, high: 0, medium: 0, low: 0 }
+        };
+
+        function getRiskClass(level) {
+            return level ? level.toLowerCase() : 'low';
+        }
+
+        function renderCard(data) {
+            const app = document.getElementById('app');
+            const signals = data.signals || [];
+            const summary = data.summary || {};
+
+            if (signals.length === 0) {
+                app.innerHTML = `
+                    <div class="card-container">
+                        <div class="header">
+                            <span class="header-title">医保风险信号</span>
+                            <span class="header-badge">暂无风险</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">&#10004;</div>
+                                <div>今日未检测到风险信号</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const signalItems = signals.map(sig => `
+                <div class="signal-item ${getRiskClass(sig.risk_level)}">
+                    <div class="signal-header">
+                        <span class="signal-type">${sig.risk_type || '未知风险类型'}</span>
+                        <span class="risk-level ${getRiskClass(sig.risk_level)}">${sig.risk_level || 'low'}</span>
+                    </div>
+                    <div class="signal-order">医嘱ID：${sig.order_id || '-'}</div>
+                    <div class="signal-suggestion">${sig.suggestion || '暂无建议'}</div>
+                    <div class="signal-time">${sig.detected_at || ''}</div>
+                </div>
+            `).join('');
+
+            app.innerHTML = `
+                <div class="header">
+                    <span class="header-title">医保风险信号</span>
+                    <span class="header-badge">${signals.length} 条</span>
+                </div>
+                <div class="card-body">
+                    <div class="summary-bar">
+                        <div class="summary-item">
+                            <div class="summary-count">${summary.total || 0}</div>
+                            <div class="summary-label">总计</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-count critical">${summary.critical || 0}</div>
+                            <div class="summary-label">严重</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-count high">${summary.high || 0}</div>
+                            <div class="summary-label">高危</div>
+                        </div>
+                    </div>
+                    ${signalItems}
+                    <button class="btn-verify" onclick="handleVerify()">确认已阅</button>
+                </div>
+            `;
+        }
+
+        function handleVerify() {
+            const confirmed = confirm('确认已阅读并处理这些风险信号？');
+            if (confirmed && window.parent !== window) {
+                window.parent.postMessage({ type: 'risk_signal_verified', timestamp: Date.now() }, '*');
+            }
+        }
+
+        // 从 URL 参数加载数据
+        function loadFromURL() {
+            const params = new URLSearchParams(window.location.search);
+            const dataParam = params.get('data');
+            if (dataParam) {
+                try {
+                    const data = JSON.parse(decodeURIComponent(dataParam));
+                    renderCard(data);
+                    return true;
+                } catch (e) {
+                    console.error('Failed to parse data param:', e);
+                }
+            }
+            return false;
+        }
+
+        // 从父窗口消息获取数据
+        function listenForMessages() {
+            window.addEventListener('message', function(event) {
+                if (event.data && event.data.type === 'risk_signal_data') {
+                    renderCard(event.data.payload || {});
+                }
+            });
+        }
+
+        // 主动从当前域获取数据（用于同源场景）
+        async function fetchData() {
+            try {
+                const response = await fetch('./risk_signals.json');
+                if (response.ok) {
+                    const data = await response.json();
+                    renderCard(data);
+                    return;
+                }
+            } catch (e) {
+                console.log('Could not fetch risk_signals.json, using default data');
+            }
+            // 使用默认空数据渲染
+            renderCard(DEFAULT_DATA);
+        }
+
+        // 初始化
+        function init() {
+            if (!loadFromURL()) {
+                listenForMessages();
+                fetchData();
+            }
+        }
+
+        // 页面加载完成后初始化
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    })();
+    </script>
+</body>
+</html>
